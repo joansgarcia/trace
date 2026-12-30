@@ -44,11 +44,7 @@ Put helpers at the bottom of the file when the language allows. If it requires d
 Write no comments. Make the code explain itself through names, types and structure.
 The one exception: behaviour forced by something external you cannot change (library, platform, protocol), stated in one line. License headers and tool directives stay.
 
-## UI tests
+## Testing
 
-`web/` has two kinds of test and no unit tests. Write few tests, and favour integration.
-
-- **Integration** (`web/tests/integrations/`, Vitest + Testing Library): render a page or component, stub `fetch`, act as the user and assert what they see or the navigation that follows.
-- **E2E** (`web/e2e/`, Playwright): one journey per flow against the real `trc` binary.
-- Never test a helper, store or component in isolation; reach it through the page that uses it.
-- Query by role or label, never by class or test id.
+Every test must be able to fail for a plausible real bug a user or caller
+would see; if you can't name the bug, don't write it. For what earns a place. [`TESTING_STANDARDS.md`](./docs/TESTING_STANDARDS.md).

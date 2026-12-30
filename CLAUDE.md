@@ -14,4 +14,5 @@ See `web/`. Read `PRODUCT.md` and `DESIGN.md`.
 
 ### Coding standards
 
-Read `CODING_STANDARDS.md`
+Read before writing code. Principles and code order [`CODING_STANDARDS.md`](./CODING_STANDARDS.md) - Longer detail is
+one level down, in `docs/` (`TESTING_STANDARDS.md`).
