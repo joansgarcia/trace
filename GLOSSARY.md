@@ -29,6 +29,7 @@ _Avoid_: Build, deploy, version (alone)
 **Source map**:
 A file an Operator uploads for a **Release** of a **Project** that maps positions in the generated JavaScript back to the original source, so Trace can show the original frames of an **Event**.
 _Avoid_: Sourcemap, map file, debug file
+_Not this concept_: a source map that the host application's runtime applies itself (Node's `--enable-source-maps`), which is never uploaded; "source map" is fine in docs with that meaning.
 
 **Environment**:
 The deployment stage of the host application where an Event occurred, such as production or staging.
