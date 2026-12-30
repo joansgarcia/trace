@@ -45,3 +45,7 @@ curl "http://127.0.0.1:3000/checkout?user=42"
 | `/rejection`             | An unhandled promise rejection: a fatal Event, sent before the process exits                   |
 
 After `/uncaught` or `/rejection`, start the example again. Resolve an Issue in the UI and request its route once more to see a Regression.
+
+## Source maps
+
+This example needs no source maps: Node runs `src/server.ts` directly, so the frames already point at the source. If your application runs compiled, bundled or minified code, start it with `--enable-source-maps`, as the [README of `@trcjs/node`](../../../sdks/js/node/README.md#source-maps) explains.
