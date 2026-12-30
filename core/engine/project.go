@@ -19,8 +19,8 @@ import (
 
 const (
 	KeyPrefix       = "trc_"
-	keySize         = 24
-	keyDigits       = 33
+	secretSize      = 24
+	secretDigits    = 33
 	lastDigits      = 4
 	minLabelLength  = 3
 	DefaultKeyLabel = "default"
@@ -421,13 +421,20 @@ func normalizeTerms(terms []string) []string {
 }
 
 func newIngestKey(label string) (IngestKey, error) {
-	raw := make([]byte, keySize)
-	if _, err := rand.Read(raw); err != nil {
+	key, err := generateSecret(KeyPrefix)
+	if err != nil {
 		return IngestKey{}, fmt.Errorf("generate ingest key: %w", err)
 	}
-	digits := new(big.Int).SetBytes(raw).Text(62)
-	key := KeyPrefix + strings.Repeat("0", keyDigits-len(digits)) + digits
 	return IngestKey{ID: NewID(), Label: label, Key: key, LastDigits: key[len(key)-lastDigits:], CreatedAt: time.Now().UTC()}, nil
+}
+
+func generateSecret(prefix string) (string, error) {
+	raw := make([]byte, secretSize)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	digits := new(big.Int).SetBytes(raw).Text(62)
+	return prefix + strings.Repeat("0", secretDigits-len(digits)) + digits, nil
 }
 
 func MaskKey(lastDigits string) string {
