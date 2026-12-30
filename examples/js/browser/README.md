@@ -45,3 +45,5 @@ Resolve an Issue in the UI and click its button again to see a Regression.
 ## Line numbers
 
 Trace does not apply source maps yet. The frames point at the JavaScript Vite serves, not at `src/main.ts`, so their line numbers differ from the source. A production build (`vite build`) would make them minified.
+
+Minified code without source maps groups by its minified names, so an Issue may split across Releases.
