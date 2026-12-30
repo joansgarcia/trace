@@ -20,6 +20,7 @@ go.work.sum
 /bin/trc
 
 core/trc_data/
+/trc_data/
 
 node_modules/
 

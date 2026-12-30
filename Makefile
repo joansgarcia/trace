@@ -12,7 +12,7 @@ dev:
 	$(MAKE) -j2 dev-core dev-web
 
 dev-core:
-	cd core && go run . serve --log-level=debug
+	go run ./core serve --log-level=debug
 
 dev-web:
 	pnpm --filter @trcjs/web dev
