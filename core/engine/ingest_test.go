@@ -140,6 +140,14 @@ func TestIngestKeyIsRequiredAndValid(t *testing.T) {
 			},
 			code: "ingest_key_invalid",
 		},
+		{
+			name: "upload token",
+			key: func(t *testing.T, e *endpoint) string {
+				project, _ := createProject(t, e)
+				return createUploadToken(t, engine.NewUploadTokens(e.Data), project)
+			},
+			code: "ingest_key_invalid",
+		},
 	}
 
 	for _, c := range cases {

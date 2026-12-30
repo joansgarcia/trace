@@ -144,10 +144,10 @@ The deletion cannot be undone, so [take a backup](#back-up-a-running-instance) b
 
 There are two ways to back up Trace:
 
-|                     | `trc backup`                                                          | Offline copy                                           |
-| ------------------- | --------------------------------------------------------------------- | ------------------------------------------------------ |
-| Trace keeps running | yes                                                                   | no                                                     |
-| Contains            | `data.db`: Admins, Projects, Ingest Keys, Issues and processed Events | the whole volume, with the Events still in `ingest.db` |
+|                     | `trc backup`                                                                         | Offline copy                                           |
+| ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| Trace keeps running | yes                                                                                  | no                                                     |
+| Contains            | `data.db`: Admins, Projects, Ingest Keys, Upload Tokens, Issues and processed Events | the whole volume, with the Events still in `ingest.db` |
 
 ### Back up a running instance
 
