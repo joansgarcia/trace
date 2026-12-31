@@ -11,17 +11,24 @@ import (
 const retentionInterval = time.Hour
 
 const (
-	purgeBatch = 500
-	purgeRetry = time.Minute
+	purgeBatch          = 500
+	sourceMapPurgeBatch = 1
+	purgeRetry          = time.Minute
 )
 
-var childrenFirstPurgeSteps = []string{
-	"DELETE FROM events WHERE rowid IN (SELECT rowid FROM events WHERE project_id = ?1 LIMIT ?2)",
-	`DELETE FROM issue_users WHERE (issue_id, user_id) IN (
+var childrenFirstPurgeSteps = []purgeStep{
+	{"DELETE FROM events WHERE rowid IN (SELECT rowid FROM events WHERE project_id = ?1 LIMIT ?2)", purgeBatch},
+	{`DELETE FROM issue_users WHERE (issue_id, user_id) IN (
 		SELECT u.issue_id, u.user_id FROM issue_users u JOIN issues i ON i.id = u.issue_id
-		WHERE i.project_id = ?1 LIMIT ?2)`,
-	"DELETE FROM issues WHERE rowid IN (SELECT rowid FROM issues WHERE project_id = ?1 LIMIT ?2)",
-	"DELETE FROM ingest_keys WHERE rowid IN (SELECT rowid FROM ingest_keys WHERE project_id = ?1 LIMIT ?2)",
+		WHERE i.project_id = ?1 LIMIT ?2)`, purgeBatch},
+	{"DELETE FROM issues WHERE rowid IN (SELECT rowid FROM issues WHERE project_id = ?1 LIMIT ?2)", purgeBatch},
+	{"DELETE FROM source_maps WHERE rowid IN (SELECT rowid FROM source_maps WHERE project_id = ?1 LIMIT ?2)", sourceMapPurgeBatch},
+	{"DELETE FROM ingest_keys WHERE rowid IN (SELECT rowid FROM ingest_keys WHERE project_id = ?1 LIMIT ?2)", purgeBatch},
+}
+
+type purgeStep struct {
+	query string
+	batch int64
 }
 
 type Retention struct {
@@ -153,7 +160,7 @@ func (p *Projects) listDeleted(ctx context.Context) ([]string, error) {
 func (p *Projects) purgeProject(ctx context.Context, projectID string) error {
 	for _, step := range childrenFirstPurgeSteps {
 		for {
-			result, err := p.data.Write.ExecContext(ctx, step, projectID, purgeBatch)
+			result, err := p.data.Write.ExecContext(ctx, step.query, projectID, step.batch)
 			if err != nil {
 				return err
 			}
@@ -161,7 +168,7 @@ func (p *Projects) purgeProject(ctx context.Context, projectID string) error {
 			if err != nil {
 				return err
 			}
-			if n < purgeBatch {
+			if n < step.batch {
 				break
 			}
 		}

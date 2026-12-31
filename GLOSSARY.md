@@ -27,7 +27,7 @@ The version of the host application in which an Event occurred.
 _Avoid_: Build, deploy, version (alone)
 
 **Source map**:
-A file an Operator uploads for a **Release** of a **Project** that maps positions in the generated JavaScript back to the original source, so Trace can show the original frames of an **Event**.
+A file an Operator uploads to a **Project** that maps positions in the generated JavaScript back to the original source, so Trace can show the original frames of an **Event**. Its debug id identifies it within the Project; without one, its **Release** and file do.
 _Avoid_: Sourcemap, map file, debug file
 _Not this concept_: a source map that the host application's runtime applies itself (Node's `--enable-source-maps`), which is never uploaded; "source map" is fine in docs with that meaning.
 
