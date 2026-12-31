@@ -89,6 +89,31 @@ docker compose exec trace /trc admin list --dir=/data
 
 The commands apply the same rules as the web UI: a valid email that no other Admin has, and a password of at least 10 characters. Unlike an Admin added in the web UI, one created or given a password here does not have to change it at the first sign-in. With Trace running, `create` and `set-password` exit with code `3` and change nothing; with migrations pending, all three fail until you run `migrate apply`.
 
+## Upload source maps
+
+The stack trace of an Event from a minified browser build points at the generated JavaScript. Upload the source maps of each build so Trace holds what it needs to map it back to the original source. Create the Upload Token of the Project once, with Trace stopped:
+
+```sh
+docker compose stop trace
+docker compose run --rm trace upload-token create shop --dir=/data
+docker compose start trace
+```
+
+Then, after each build, run `trc` from CI against the running server. The Upload Token goes in `TRACE_UPLOAD_TOKEN`, which keeps it out of the process list:
+
+```sh
+export TRACE_UPLOAD_TOKEN=trcu_...
+trc source-map upload shop ./dist --url=https://trace.example.com --release=1.4.0
+# FILE              DEBUG ID
+# /assets/index.js  85314830-023f-4cf1-a267-535f4e37bb17
+```
+
+- **`--release`** is the Release the SDK reports. Only a source map without a debug id requires it, but pass it always: an Event without debug ids finds its source maps by Release and file.
+- **`--url-prefix`** is the URL or path the directory is served from, `/` by default. With `dist/` served at `https://cdn.example.com/static/`, pass that URL. Trace keeps only the path, so the host does not matter.
+- **The debug id** comes from the `//# debugId=` comment of each script, or from its source map. It is optional. If both have one and they differ, the source map is rejected: build again so they match.
+
+The command uploads every `*.js.map`, `*.mjs.map` and `*.cjs.map` of the directory, one by one, and stops at the first one the server rejects. Running it again is safe: a source map with a debug id replaces the stored one with that debug id, and one without it replaces the one with the same file and Release. Trace keeps only the last Release and file uploaded for a debug id, so an Event of an earlier Release that carries no debug id no longer finds that source map. A source map holds at most 50 MiB, so a reverse proxy in front must accept bodies of that size (`client_max_body_size 50m` in nginx, whose default is 1 MB).
+
 ## Settings
 
 | Flag                    | Environment variable        | Default in the image | Meaning                                                                                                                     |
@@ -114,7 +139,7 @@ The commands apply the same rules as the web UI: a valid email that no other Adm
 /data/
 ├── .lock          held by the running process
 ├── ingest.db      queue of accepted Events (+ -wal, -shm)
-├── data.db        processed data: Projects, Issues, Events (+ -wal, -shm)
+├── data.db        processed data: Projects, Issues, Events, source maps (+ -wal, -shm)
 └── backups/       snapshots of data.db: trc-*, pre-restore-* and pre-migrate-*
 ```
 
@@ -144,10 +169,10 @@ The deletion cannot be undone, so [take a backup](#back-up-a-running-instance) b
 
 There are two ways to back up Trace:
 
-|                     | `trc backup`                                                                         | Offline copy                                           |
-| ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| Trace keeps running | yes                                                                                  | no                                                     |
-| Contains            | `data.db`: Admins, Projects, Ingest Keys, Upload Tokens, Issues and processed Events | the whole volume, with the Events still in `ingest.db` |
+|                     | `trc backup`                                                                                      | Offline copy                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Trace keeps running | yes                                                                                               | no                                                     |
+| Contains            | `data.db`: Admins, Projects, Ingest Keys, Upload Tokens, source maps, Issues and processed Events | the whole volume, with the Events still in `ingest.db` |
 
 ### Back up a running instance
 
