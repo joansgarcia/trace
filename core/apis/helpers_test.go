@@ -62,13 +62,17 @@ func (a *App) send(t *testing.T, method, path string, body any, headers map[stri
 			t.Fatalf("encode body: %v", err)
 		}
 		reader = strings.NewReader(string(encoded))
+		headers = withHeaders(map[string]string{"Content-Type": "application/json"}, headers)
 	}
-	req, err := http.NewRequestWithContext(t.Context(), method, a.URL+path, reader)
+	return a.sendRaw(t, method, path, reader, headers)
+}
+
+func (a *App) sendRaw(t *testing.T, method, path string, body io.Reader, headers map[string]string) (*http.Response, string) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), method, a.URL+path, body)
 	if err != nil {
 		t.Fatalf("build request: %v", err)
-	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
 	}
 	for name, value := range headers {
 		req.Header.Set(name, value)
