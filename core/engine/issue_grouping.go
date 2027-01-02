@@ -60,6 +60,19 @@ func ComputeGroupKey(e RawEvent) GroupKey {
 }
 
 func NormalizeFilename(filename string) string {
+	var segments []string
+	for _, segment := range strings.Split(extractPath(filename), "/") {
+		if segment != "" {
+			segments = append(segments, replaceHashes(segment))
+		}
+	}
+	if len(segments) > 2 {
+		segments = segments[len(segments)-2:]
+	}
+	return strings.Join(segments, "/")
+}
+
+func extractPath(filename string) string {
 	filename = strings.ReplaceAll(filename, `\`, "/")
 	if _, rest, ok := strings.Cut(filename, "://"); ok {
 		filename = ""
@@ -70,17 +83,7 @@ func NormalizeFilename(filename string) string {
 	if end := strings.IndexAny(filename, "?#"); end >= 0 {
 		filename = filename[:end]
 	}
-
-	var segments []string
-	for _, segment := range strings.Split(filename, "/") {
-		if segment != "" {
-			segments = append(segments, replaceHashes(segment))
-		}
-	}
-	if len(segments) > 2 {
-		segments = segments[len(segments)-2:]
-	}
-	return strings.Join(segments, "/")
+	return filename
 }
 
 func hasFrames(e RawEvent, inApp bool) bool {

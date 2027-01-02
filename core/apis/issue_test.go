@@ -403,11 +403,18 @@ func TestIssueStatusChangeRejectsAnUnknownStatusOrIssue(t *testing.T) {
 func addProject(t *testing.T, a *App, name string) string {
 	t.Helper()
 
-	project, _, err := a.Projects().Create(t.Context(), name, name)
+	project, _ := addProjectWithKey(t, a, name)
+	return project.ID
+}
+
+func addProjectWithKey(t *testing.T, a *App, name string) (engine.Project, string) {
+	t.Helper()
+
+	project, key, err := a.Projects().Create(t.Context(), name, name)
 	if err != nil {
 		t.Fatalf("create project: %v", err)
 	}
-	return project.ID
+	return project, key.Key
 }
 
 func recordEvent(t *testing.T, a *App, projectID, message string, at time.Time, user string) string {

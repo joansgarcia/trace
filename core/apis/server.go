@@ -236,6 +236,8 @@ func (s *Server) newAPI(now func() time.Time) *API {
 		Data:              s.database.Data,
 		Admins:            s.admins,
 		Projects:          s.projects,
+		UploadTokens:      engine.NewUploadTokens(s.database.Data),
+		SourceMaps:        engine.NewSourceMaps(s.database.Data),
 		Hub:               s.hub,
 		SSEMaxConnections: maxConnections,
 		Now:               now,

@@ -32,6 +32,10 @@ const (
 	codePasswordChangeRequired = "password_change_required"
 	codeLastAdmin              = "last_admin"
 	codeOwnPassword            = "own_password"
+	codeUploadTokenInvalid     = "upload_token_invalid"
+	codeSourceMapMalformed     = "source_map_malformed"
+	codeDebugIDMismatch        = "debug_id_mismatch"
+	codeTooLarge               = "payload_too_large"
 )
 
 var knownErrors = []struct {
@@ -54,11 +58,15 @@ var knownErrors = []struct {
 	{engine.ErrInvalidLimit, http.StatusBadRequest, codeInvalidRequest, "the limit is not valid"},
 	{engine.ErrInvalidCursor, http.StatusBadRequest, codeInvalidRequest, "the cursor is not valid"},
 	{engine.ErrInvalidBootstrapToken, http.StatusForbidden, codeInvalidBootstrapToken, "the installation URL is no longer valid"},
+	{engine.ErrUploadTokenInvalid, http.StatusUnauthorized, codeUploadTokenInvalid, engine.ErrUploadTokenInvalid.Error()},
+	{engine.ErrSourceMapTooLarge, http.StatusRequestEntityTooLarge, codeTooLarge, engine.ErrSourceMapTooLarge.Error()},
+	{engine.ErrDebugIDMismatch, http.StatusBadRequest, codeDebugIDMismatch, engine.ErrDebugIDMismatch.Error()},
 }
 
 type API struct {
 	APIConfig
-	streams atomic.Int64
+	streams     atomic.Int64
+	uploadSlots chan struct{}
 }
 
 type APIConfig struct {
@@ -68,6 +76,8 @@ type APIConfig struct {
 	Data              *engine.DB
 	Admins            *engine.Admins
 	Projects          *engine.Projects
+	UploadTokens      *engine.UploadTokens
+	SourceMaps        *engine.SourceMaps
 	Hub               *engine.Hub
 	SSEMaxConnections int
 	Now               func() time.Time
@@ -87,7 +97,7 @@ type fieldDetail struct {
 }
 
 func NewAPI(config APIConfig) *API {
-	return &API{APIConfig: config}
+	return &API{APIConfig: config, uploadSlots: make(chan struct{}, maxConcurrentUploads)}
 }
 
 func (a *API) register(mux *http.ServeMux) {
@@ -101,6 +111,8 @@ func (a *API) register(mux *http.ServeMux) {
 	for pattern, handler := range routes {
 		mux.Handle(pattern, rejectCrossSite(handler))
 	}
+
+	mux.Handle("PUT /api/projects/{slug}/source-maps", a.authenticateUpload(a.uploadSourceMap))
 }
 
 func (a *API) authenticate(next http.HandlerFunc) http.Handler {
@@ -126,6 +138,7 @@ func (a *API) authenticate(next http.HandlerFunc) http.Handler {
 func (a *API) fail(w http.ResponseWriter, err error) {
 	var invalid *engine.ValidationError
 	var limited *engine.LimitError
+	var malformed *engine.MalformedSourceMapError
 	switch {
 	case errors.As(err, &invalid):
 		details := make([]fieldDetail, len(invalid.Fields))
@@ -133,6 +146,8 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 			details[i] = fieldDetail(f)
 		}
 		writeError(w, http.StatusBadRequest, apiError{Code: codeValidationFailed, Message: "some fields are invalid", Details: details})
+	case errors.As(err, &malformed):
+		writeError(w, http.StatusBadRequest, apiError{Code: codeSourceMapMalformed, Message: malformed.Error()})
 	case errors.As(err, &limited):
 		w.Header().Set("Retry-After", strconv.Itoa(limited.RetryAfter()))
 		writeError(w, http.StatusTooManyRequests, apiError{Code: codeTooManyAttempts, Message: "too many sign-in attempts"})
